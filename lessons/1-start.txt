@@ -1,0 +1,81 @@
+# The basics
+
+## Variables and text
+Put `f` before the quotes to insert values with `{}`. `:.2f` keeps two decimals.
+---
+name = "Ada"
+age = 36
+price = 4.5
+
+print(f"{name} is {age}")
+print(f"Total: {price * 3:.2f} €")
+print(name.upper(), len(name), name[0], name[-1])
+
+## Numbers
+`/` always gives a decimal number. `//` drops the decimals and `%` is what remains.
+---
+print(7 / 2, 7 // 2, 7 % 2, 2 ** 10)
+print(int("42") + 1, float("2.5"), round(3.14159, 2))
+print(1_000_000)  # underscores are only there for your eyes
+
+# Decimals are not exact. Round them, or count money in cents.
+print(0.1 + 0.2)
+
+## Conditions
+Empty things (`""`, `0`, `[]`, `None`) count as false.
+---
+age = 17
+
+if age >= 18:
+    print("adult")
+elif 13 <= age < 18:  # comparisons can be chained
+    print("teenager")
+else:
+    print("child")
+
+cart = []
+if not cart:
+    print("the cart is empty")
+
+print("yes" if age > 10 else "no")
+
+## Loops
+Loop over things directly. You rarely need an index, and `enumerate` gives it when you do.
+---
+fruits = ["apple", "banana", "cherry"]
+
+for fruit in fruits:
+    print(fruit)
+
+for number, fruit in enumerate(fruits, start=1):
+    print(number, fruit)
+
+print(list(range(5)), list(range(2, 10, 3)))
+
+tries = 0
+while True:
+    tries += 1
+    if tries == 3:
+        break  # leaves the loop
+print("stopped after", tries)
+
+## Functions
+Arguments can have a default value, and you can name them when you call.
+---
+def greet(name, greeting="Hello"):
+    """This text shows up in help(greet)."""
+    return f"{greeting}, {name}!"
+
+print(greet("Ada"))
+print(greet("Linus", greeting="Hi"))
+
+def smallest_and_biggest(numbers):
+    return min(numbers), max(numbers)
+
+low, high = smallest_and_biggest([4, 1, 9])
+print(low, high)
+
+def total(*numbers):  # any number of arguments
+    return sum(numbers)
+
+print(total(1, 2, 3))

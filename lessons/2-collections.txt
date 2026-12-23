@@ -1,0 +1,107 @@
+# Keep things together
+
+## Lists
+An ordered list that can change. `[start:end]` takes a piece, without the end.
+---
+numbers = [5, 3, 8]
+numbers.append(1)
+numbers.remove(3)
+print(numbers, len(numbers), 8 in numbers)
+
+letters = ["a", "b", "c", "d"]
+print(letters[1:3], letters[:2], letters[-2:], letters[::-1])
+
+print(sorted(numbers))  # a new list, numbers does not change
+numbers.sort()          # changes numbers, and gives back None
+print(numbers)
+
+## Dictionaries
+Find a value by its name. `[]` crashes when the key is missing, `.get()` does not.
+---
+stock = {"apple": 3, "banana": 0}
+stock["cherry"] = 12
+
+print(stock["apple"], stock.get("kiwi", "unknown"))
+
+for fruit, count in stock.items():
+    print(fruit, count)
+
+del stock["banana"]
+print("banana" in stock, list(stock))
+
+## Sets
+No duplicates and no order, and very fast to search in.
+---
+monday = {"Ada", "Linus"}
+tuesday = {"Linus", "Grace"}
+
+print(sorted(monday & tuesday))  # both days
+print(sorted(monday | tuesday))  # at least one
+print(sorted(monday - tuesday))  # only monday
+
+print(len(set([1, 1, 2, 2, 2])))  # how many different values
+
+## Build a list in one line
+Read it as "this, for each of those, if this". If it does not fit on one line, write a normal loop.
+---
+prices = [5, 20, 12, 40]
+
+print([p * 2 for p in prices])
+print([p for p in prices if p > 10])
+print({p: "cheap" if p < 15 else "expensive" for p in prices})
+print(sum(p for p in prices if p > 10))
+
+## Two names, one list
+The classic trap: `=` does not copy a list, it gives it a second name.
+---
+a = [1, 2]
+b = a
+b.append(3)
+print(a)  # a changed too
+
+a = [1, 2]
+b = a.copy()
+b.append(3)
+print(a, b)
+
+## Default values that remember
+A default value is created once, not at each call. Never use a list there: use `None`.
+---
+def broken(item, basket=[]):
+    basket.append(item)
+    return basket
+
+print(broken("apple"), broken("pear"))
+
+def fixed(item, basket=None):
+    if basket is None:
+        basket = []
+    basket.append(item)
+    return basket
+
+print(fixed("apple"), fixed("pear"))
+
+## Sort by anything
+`key` is a function that says what to compare.
+---
+players = [("Ada", 90), ("Linus", 75), ("Grace", 90)]
+
+print(sorted(players, key=lambda p: p[1]))
+
+# Best score first, then by name
+print(sorted(players, key=lambda p: (-p[1], p[0])))
+print(max(players, key=lambda p: p[1])[0])
+
+## Count things
+`Counter` counts, `defaultdict` groups. Both save you an `if` in a loop.
+---
+from collections import Counter, defaultdict
+
+votes = ["cat", "dog", "cat", "bird", "cat", "dog"]
+count = Counter(votes)
+print(count.most_common(2))
+
+groups = defaultdict(list)  # a missing key starts as an empty list
+for word in ["apple", "avocado", "banana"]:
+    groups[word[0]].append(word)
+print(dict(groups))

@@ -1,0 +1,215 @@
+# Real programs
+
+## Handle errors
+Catch the exact error you expect, never everything: a bare `except:` also hides your typos.
+---
+def read_age(text):
+    try:
+        return int(text)
+    except ValueError:
+        print(f"{text!r} is not a number")
+        return None
+
+print(read_age("36"))
+print(read_age("abc"))
+
+def withdraw(balance, amount):
+    if amount > balance:
+        raise ValueError("not enough money")
+    return balance - amount
+
+try:
+    withdraw(10, 50)
+except ValueError as error:
+    print("refused:", error)
+
+## Files
+`pathlib` does it in one line. For a big file, read it line by line with `with`.
+---
+from pathlib import Path
+
+path = Path("notes.txt")
+path.write_text("first\nsecond\n", encoding="utf-8")
+print(path.read_text(encoding="utf-8").splitlines())
+
+with open(path, "a", encoding="utf-8") as file:  # "a" adds at the end
+    file.write("third\n")
+
+with open(path, encoding="utf-8") as file:
+    for line in file:
+        print(line.strip())
+
+print(path.exists(), path.suffix, Path("no.txt").exists())
+
+## JSON
+Saves lists and dictionaries as text. Keys always come back as text, even numbers.
+---
+import json
+
+player = {"name": "Ada", "level": 7, "items": ["sword"], "pet": None}
+
+text = json.dumps(player)
+print(text)
+
+back = json.loads(text)
+print(back["items"][0], back == player)
+print(json.loads(json.dumps({1: "one"})))
+
+## Classes
+`__init__` runs when you create the object. `self` is the object itself.
+---
+class Player:
+    def __init__(self, name):
+        self.name = name
+        self.health = 100
+
+    def hit(self, damage):
+        self.health = max(0, self.health - damage)
+
+    def __repr__(self):  # what print shows
+        return f"<{self.name}: {self.health}>"
+
+class Knight(Player):  # everything a Player has, plus this
+    def hit(self, damage):
+        super().hit(damage // 2)
+
+ada, bors = Player("Ada"), Knight("Bors")
+ada.hit(30)
+bors.hit(30)
+print(ada, bors)
+
+## Classes that only hold data
+`dataclass` writes `__init__`, `__repr__` and `==` for you.
+---
+from dataclasses import dataclass, field
+
+@dataclass
+class Order:
+    product: str
+    count: int = 1
+    tags: list[str] = field(default_factory=list)
+
+first = Order("book")
+print(first)
+print(first == Order("book"), Order("pen", 3).count)
+
+## Generators
+`yield` gives values one at a time. Only what you ask for is computed, so it can even be endless.
+---
+from itertools import islice
+
+def countdown(n):
+    while n > 0:
+        yield n
+        n -= 1
+
+print(list(countdown(3)))
+
+def even_numbers():
+    n = 0
+    while True:
+        yield n
+        n += 2
+
+print(list(islice(even_numbers(), 5)))
+
+## Decorators
+A function that wraps another one. Here, it retries when something fails.
+---
+import functools
+
+def retry(times):
+    def decorator(function):
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, times + 1):
+                try:
+                    return function(*args, **kwargs)
+                except ConnectionError:
+                    print(f"attempt {attempt} failed")
+            raise ConnectionError(f"gave up after {times} attempts")
+        return wrapper
+    return decorator
+
+calls = 0
+
+@retry(times=3)
+def download():
+    global calls
+    calls += 1
+    if calls < 3:
+        raise ConnectionError
+    return "done"
+
+print(download())
+
+## Dates
+Subtracting two dates gives a duration.
+---
+from datetime import date, datetime, timedelta
+
+launch = date(2026, 12, 25)
+print(launch.strftime("%d/%m/%Y"), launch.isoformat())
+print((launch - date(2026, 12, 1)).days, "days")
+print(launch + timedelta(weeks=1))
+print(datetime.strptime("2026-12-25 18:30", "%Y-%m-%d %H:%M").hour)
+
+## Type hints
+Python does not check them when it runs. Your editor does, and tells you before you run.
+---
+def average(numbers: list[float]) -> float | None:
+    if not numbers:
+        return None
+    return sum(numbers) / len(numbers)
+
+print(average([1, 2, 6]), average([]))
+
+## Wait for several things at once
+Three waits of 0.1 second take 0.1 second in total, not 0.3.
+---
+import asyncio
+import time
+
+async def download(name):
+    await asyncio.sleep(0.1)
+    return f"{name} ready"
+
+async def main():
+    start = time.perf_counter()
+    print(await asyncio.gather(download("a"), download("b"), download("c")))
+    print("faster than one by one:", time.perf_counter() - start < 0.29)
+
+asyncio.run(main())
+
+## Test your code
+Save it as `test_shop.py` and run `python -m unittest`. Here the test runs itself.
+---
+import unittest
+
+def discount(price, percent):
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return price * (100 - percent) / 100
+
+class TestDiscount(unittest.TestCase):
+    def test_normal(self):
+        self.assertEqual(discount(50, 10), 45)
+
+    def test_refuses_nonsense(self):
+        with self.assertRaises(ValueError):
+            discount(50, 150)
+
+result = unittest.TextTestRunner(verbosity=0, stream=open("log.txt", "w")).run(
+    unittest.defaultTestLoader.loadTestsFromTestCase(TestDiscount))
+print(result.testsRun, "tests,", len(result.failures), "failures")
+
+## Run code only when the file is started
+Lets others import your functions without running the whole program.
+---
+import sys
+
+def main():
+    print("arguments:", sys.argv[1:])
+
+if __name__ == "__main__":
+    main()
